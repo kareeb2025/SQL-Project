@@ -291,6 +291,70 @@ INSERT INTO `internet_userskm` (`location`, `rate_wb`, `year_wb`, `rate_itu`, `y
 ALTER TABLE `internet_userskm`
   ADD PRIMARY KEY (`location`);
 COMMIT;
+-- =========================================================================
+-- PROJECT: Global Internet Users Analytics
+-- SCRIPT: Exploratory Data Analysis (EDA) & Market Intelligence
+-- PURPOSE: Extracting global connectivity trends, discrepancies, and growth markets
+-- =========================================================================
+
+-- 1. High-Density Market Penetration (Top 10 Countries via World Bank)
+-- Filters out aggregate 'World' data and null placeholders (> 1).
+SELECT location, rate_wb, year_wb 
+FROM internet_userskm
+WHERE rate_wb > 1 AND location != 'World'
+ORDER BY rate_wb DESC 
+LIMIT 10;
+
+
+-- 2. Absolute Macro Demographics (Top 10 Largest Connected Populations)
+-- Identifies where the massive volumes of internet users live globally.
+SELECT location, users_cia, year_cia 
+FROM internet_userskm
+WHERE users_cia > 1 AND location != 'World'
+ORDER BY users_cia DESC 
+LIMIT 10;
+
+
+-- 3. Inter-Agency Discrepancy Reporting (World Bank vs. ITU Tracking)
+-- Flags locations where the reporting variance between the two major organizations exceeds 5%.
+SELECT location, 
+       rate_wb AS world_bank_rate, 
+       rate_itu AS itu_rate,
+       ABS(rate_wb - rate_itu) AS discrepancy_margin
+FROM internet_userskm
+WHERE rate_wb > 1 AND rate_itu > 1 AND location != 'World'
+HAVING discrepancy_margin > 5.0
+ORDER BY discrepancy_margin DESC;
+
+
+-- 4. Macro-Level Segmentation (The Digital Divide Index)
+-- Categorizes sovereign nations into distinct connectivity performance tiers.
+SELECT 
+    CASE 
+        WHEN rate_wb >= 70.0 THEN 'High Connectivity (>=70%)'
+        WHEN rate_wb >= 30.0 AND rate_wb < 70.0 THEN 'Developing Connectivity (30%-69%)'
+        ELSE 'Low Connectivity (<30%)'
+    END AS connectivity_tier,
+    COUNT(location) AS total_countries,
+    ROUND(AVG(rate_wb), 2) AS average_tier_rate
+FROM internet_userskm
+WHERE rate_wb > 1 AND location != 'World'
+GROUP BY connectivity_tier
+ORDER BY average_tier_rate DESC;
+
+
+-- 5. Strategic Growth Horizons (High Population, Low Penetration)
+-- Pinpoints high-potential markets where penetration is under 50% but absolute user bases are massive (> 5M).
+SELECT 
+    location, 
+    rate_wb AS current_penetration_rate, 
+    users_cia AS absolute_user_volume
+FROM internet_userskm
+WHERE rate_wb > 1 
+  AND rate_wb < 50.0 
+  AND users_cia > 5000000
+  AND location != 'World'
+ORDER BY absolute_user_volume DESC;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
 /*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
